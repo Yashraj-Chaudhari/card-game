@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "badam-saath"
+version = "0.1.0"
+description = "A card game implementation"
+authors = [{name = "Yashraj Chaudhari"}]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
