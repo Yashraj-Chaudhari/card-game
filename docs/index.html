@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Game Hub Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky header, phase rail as the spine, tabbed workspace below. Dark first. */
+:root{
+  --bg:#12131c; --panel:#1a1c28; --panel2:#222536; --line:#2e3247;
+  --fg:#e9e7f2; --muted:#9a9cb4; --accent:#f2a33a; --accent-ink:#1a1206;
+  --red:#e2575e; --ok:#4cc38a; --warn:#e8b64a; --info:#7c9cf5; --dim:#6b6f8a;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f5f4f8; --panel:#ffffff; --panel2:#eeedf4; --line:#dcdbe6;
+  --fg:#1b1c27; --muted:#5d6078; --accent:#b8660a; --accent-ink:#ffffff;
+  --red:#c2393f; --ok:#1f8a58; --warn:#9a6c06; --info:#3b5fd0; --dim:#8a8da4; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f5f4f8; --panel:#ffffff; --panel2:#eeedf4; --line:#dcdbe6;
+  --fg:#1b1c27; --muted:#5d6078; --accent:#b8660a; --accent-ink:#ffffff;
+  --red:#c2393f; --ok:#1f8a58; --warn:#9a6c06; --info:#3b5fd0; --dim:#8a8da4; color-scheme:light}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--f-body);margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:600}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* header */
+header.top{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px var(--f-display)}
+.suits{font-size:16px;letter-spacing:2px}
+.suits .r{color:var(--red)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.ghost:hover{color:var(--fg);border-color:var(--dim)}
+
+.hero{padding-block:36px 24px;display:grid;grid-template-columns:1.4fr 1fr;gap:32px;align-items:end}
+.hero p.lede{color:var(--muted);max-width:62ch;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12.5px}
+.chip b{color:var(--accent);font-weight:600}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.meter .big{font:800 40px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s ease}
+.meter small{color:var(--muted);display:block;margin-top:8px;font-size:12.5px}
+
+/* phase rail */
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-block:8px 28px}
+.ph{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0;transition:border-color .15s,transform .15s}
+.ph:hover{border-color:var(--dim)}
+.ph[aria-pressed="true"]{border-color:var(--accent);background:var(--panel2)}
+.ph .n{font:600 11px var(--f-mono);color:var(--muted);display:flex;justify-content:space-between}
+.ph .t{font:600 14px/1.25 var(--f-display)}
+.ph .bar{margin-top:auto;height:4px}
+.now{color:var(--accent-ink);background:var(--accent);border-radius:4px;padding:0 5px}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;color:var(--muted);white-space:nowrap;font-weight:500}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+section.view{padding-block:24px 56px}
+
+/* phase detail */
+.pd-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.pd-head p{color:var(--muted);max-width:68ch;margin-top:8px}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.box h3{margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task .txt{min-width:0}
+.task .txt div{font-weight:500}
+.task .txt small{color:var(--muted);font-size:12.5px}
+.st{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:2px 9px;font:600 11px var(--f-mono);white-space:nowrap}
+.st[data-s="todo"]{color:var(--dim)}
+.st[data-s="doing"]{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,transparent)}
+.st[data-s="done"]{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.st[data-s="blocked"]{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.prio{font:600 10.5px var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-left:6px}
+.prio.p0{color:var(--red)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim);margin-top:4px}
+.task[data-s="doing"] .dot{border-color:var(--info);background:color-mix(in srgb,var(--info) 30%,transparent)}
+.task[data-s="done"] .dot{border-color:var(--ok);background:var(--ok)}
+.task[data-s="blocked"] .dot{border-color:var(--red)}
+.task[data-s="done"] .txt div{color:var(--muted);text-decoration:line-through}
+
+.techrow{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.techrow:first-of-type{border-top:0}
+.techrow .k{color:var(--muted);font:500 12px/1.6 var(--f-mono)}
+ul.plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+ul.plain li::marker{color:var(--accent)}
+.tag{display:inline-block;font:600 10.5px var(--f-mono);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tag.confirmed{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tag.proposed{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tag.undecided{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.tag.later{color:var(--dim);background:var(--panel2)}
+.cost{display:inline-block;font:600 10px var(--f-mono);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px;border:1px solid currentColor}
+.cost.free{color:var(--ok)}.cost.limit{color:var(--warn)}.cost.paid{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-bottom:16px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.sum .big{font:800 30px/1 var(--f-display);font-variant-numeric:tabular-nums;margin-top:8px}
+@media (max-width:700px){.sum{grid-template-columns:1fr}}
+
+/* architecture */
+.diagram{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.diagram svg{min-width:760px;width:100%;height:auto;display:block}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.game h3 .sym{font-size:20px;margin-right:6px}
+.check{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.check:first-of-type{border-top:0}
+.check input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.q{margin-top:12px;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.q .eyebrow{margin-bottom:6px;display:block}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel2)}
+td.muted{color:var(--muted)}
+.sev{font:600 11px var(--f-mono)}
+.sev.hi{color:var(--red)}.sev.md{color:var(--warn)}.sev.lo{color:var(--dim)}
+
+.engine-box{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.engine-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.engine-head b{font-size:13px}
+.etasks{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.etask{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.etask .d{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px;background:var(--dim);opacity:.45}
+.etask[data-s="done"] .d{background:var(--ok);opacity:1}
+.etask[data-s="doing"] .d{background:var(--info);opacity:1}
+.etask[data-s="done"] .lbl{color:var(--muted);text-decoration:line-through}
+.ov-row{display:grid;grid-template-columns:1fr auto 120px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ov-row:first-of-type{border-top:0}
+.ov-row .bar{margin:0}
+@media (max-width:560px){.ov-row{grid-template-columns:1fr;gap:6px}}
+.ov-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:4px}
+@media (max-width:700px){.ov-games{grid-template-columns:1fr}}
+.ov-game{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2)}
+.ov-game h4{font:600 14px var(--f-display);display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.ov-game small{color:var(--muted)}
+.note{display:flex;gap:10px;align-items:flex-start;border:1px dashed var(--line);border-radius:10px;padding:10px 14px;color:var(--muted);font-size:13px;margin-bottom:20px}
+.note b{color:var(--fg)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--muted);font-size:13px}
+
+@media (max-width:900px){
+  .hero,.grid2{grid-template-columns:1fr}
+  .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cols3,.games{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .techrow{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+[hidden]{display:none!important}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--panel));border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13.5px}
+.link{background:none;border:0;padding:0;font-weight:600;color:var(--fg);text-align:left;text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.link:hover{text-decoration-color:var(--accent)}
+.mx td,.mx th{min-width:112px}
+.mx td:first-child,.mx th:first-child{min-width:150px}
+.mx .bar{margin-top:6px}
+.mx small{display:block;color:var(--muted);font-size:11.5px;margin-top:4px}
+.mx small.act{color:var(--info)}
+.mx tr.sumrow td{background:var(--panel2);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.fchip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px}
+.fchip:hover{border-color:var(--dim)}
+.fchip[aria-pressed="true"]{border-color:var(--accent);background:var(--panel2)}
+.fchip span{color:var(--muted);margin-left:8px;font:500 11.5px var(--f-mono)}
+.upd-day{margin-bottom:22px}
+.upd-day h3{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.upd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.upd-list li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.upd-list li:first-child{border-top:0}
+@media (max-width:560px){.upd-list li{grid-template-columns:1fr;gap:4px}}
+.scope{font:600 11px var(--f-mono);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap;align-self:start;justify-self:start;background:var(--panel2);color:var(--fg)}
+.scope.project{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+pre.code{overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;font:12.5px/1.6 var(--f-mono);margin:10px 0 0}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:20px}
+@media (max-width:760px){.board{grid-template-columns:1fr}}
+.row2{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.row2:first-of-type{border-top:0}
+.row2 > div{min-width:0}
+.row2 small{color:var(--muted);display:block;margin-top:2px}
+.next{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--panel);margin-bottom:20px;font-size:14.5px}
+.tabs{flex-wrap:nowrap}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand"><span class="suits">♠<span class="r">♥</span>♣<span class="r">♦</span></span> Indian Card Game Hub</div>
+    <div style="display:flex;gap:8px">
+      <button class="ghost" id="exportBtn" type="button">Copy my local changes</button>
+      <button class="ghost" id="themeBtn" type="button" aria-label="Toggle theme">Theme</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Project plan · <span id="lastUpd"></span></span>
+      <h1 style="margin-top:10px">Four classic card games. One online table for friends.</h1>
+      <p class="lede">A multiplayer hub for Savkar Bhikar, Mendikot, Gulam Chor and Badam 7. Private rooms, invite codes and shareable links first. Steam (PC) and Google Play (Android) if it turns out well. The server is the referee: it shuffles, deals, validates every move and scores.</p>
+      <div class="chips">
+        <span class="chip"><b>Target</b> Windows · Android · Browser (maybe)</span>
+        <span class="chip"><b>Client</b> Unity 2D, C#</span>
+        <span class="chip"><b>Server</b> Python, FastAPI, WebSockets</span>
+        <span class="chip"><b>Data</b> PostgreSQL, Redis later</span>
+        <span class="chip"><b>Budget</b> ₹0 to build. Store fees only at release</span>
+      </div>
+    </div>
+    <div class="meter">
+      <span class="eyebrow">Overall progress</span>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span class="big" id="overallPct">0%</span><span class="mono" style="color:var(--muted);font-size:13px" id="overallCount"></span></div>
+      <div class="bar"><i id="overallBar" style="width:0"></i></div>
+      <small id="activeNow"></small>
+    </div>
+  </div>
+
+  <div class="banner" id="localBanner" hidden>
+    <span><b id="localCount"></b> saved in this browser only. They do not change the shared plan or what other people see.</span>
+    <button class="ghost" id="resetBtn" type="button">Back to the shared plan</button>
+  </div>
+
+  <span class="eyebrow">Workflow · six phases · progress across shared work and all four games</span>
+  <div class="rail" id="rail" role="group" aria-label="Phases"></div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="overview" aria-selected="true">Overall progress</button>
+    <button class="tab" role="tab" data-v="updates" aria-selected="false">Updates</button>
+    <button class="tab" role="tab" data-v="game-badam" aria-selected="false">♦ Badam Saath</button>
+    <button class="tab" role="tab" data-v="game-gulam" aria-selected="false">♣ Gulam Chor</button>
+    <button class="tab" role="tab" data-v="game-savkar" aria-selected="false">♠ Savkar Bhikar</button>
+    <button class="tab" role="tab" data-v="game-mendikot" aria-selected="false">♥ Mendikot</button>
+    <button class="tab" role="tab" data-v="phase" aria-selected="false">Phase detail</button>
+    <button class="tab" role="tab" data-v="arch" aria-selected="false">Architecture</button>
+    <button class="tab" role="tab" data-v="stack" aria-selected="false">Tech stack by phase</button>
+    <button class="tab" role="tab" data-v="costs" aria-selected="false">Costs</button>
+    <button class="tab" role="tab" data-v="decisions" aria-selected="false">Decisions and risks</button>
+  </div>
+
+  <section class="view" id="v-overview">
+    <div class="pd-head"><div><h2>Overall project progress</h2><p>Calculated from every task in the plan: shared platform work plus each game's own tasks. Each task counts once, and a task done for one game never completes another game's task.</p></div></div>
+    <div class="sum" id="ovStats"></div>
+    <div class="box" style="margin-bottom:20px"><h3>Progress by scope and phase</h3><p style="color:var(--muted);font-size:13px;margin:0 0 12px">Rows are the shared platform and the four games. The bottom row is the overall figure for each phase. Click a name to open its tab.</p><div class="tbl" id="matrix"></div></div>
+    <div class="board">
+      <div class="box"><h3>In progress now</h3><div id="ovDoing"></div></div>
+      <div class="box"><h3>Blocked</h3><div id="ovBlocked"></div></div>
+    </div>
+    <div class="box"><h3>Latest updates <button class="link" type="button" data-goto="updates" style="font-size:13px;font-weight:500">All updates</button></h3><div id="ovLatest"></div></div>
+  </section>
+
+  <section class="view" id="v-updates" hidden>
+    <div class="pd-head"><div><h2>Updates</h2><p>Every change to the plan, newest first. Filter by project or by game.</p></div></div>
+    <div class="filters" id="ufilters"></div>
+    <div id="ulist"></div>
+    <div class="box" style="margin-top:28px"><h3>How to record an update</h3>
+      <ol class="plain" style="padding-left:20px">
+        <li>Open <span class="mono">index.html</span> and find the block marked PROJECT DATA.</li>
+        <li>Change a task status to <span class="mono">todo</span>, <span class="mono">doing</span>, <span class="mono">done</span> or <span class="mono">blocked</span>. All percentages update by themselves.</li>
+        <li>Add one line at the bottom of <span class="mono">UPDATES</span>, then commit.</li>
+      </ol>
+      <pre class="code">{d: "2026-10-17", s: "badam", t: "get_legal_moves() passing its tests."},</pre>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px">The scope <span class="mono">s</span> is <span class="mono">project</span>, <span class="mono">badam</span>, <span class="mono">gulam</span>, <span class="mono">savkar</span> or <span class="mono">mendikot</span>. Status buttons on this page only change your own browser.</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-game-badam" hidden></section>
+  <section class="view" id="v-game-gulam" hidden></section>
+  <section class="view" id="v-game-savkar" hidden></section>
+  <section class="view" id="v-game-mendikot" hidden></section>
+  <section class="view" id="v-phase" hidden></section>
+
+  <section class="view" id="v-arch" hidden>
+    <div class="pd-head"><div><h2>Authoritative client-server</h2><p>The client draws cards and takes input. The server owns the truth. A player never receives another player's hand, so cheating by reading network traffic is not possible.</p></div></div>
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-label="Architecture: Unity clients talk over WebSockets to a FastAPI server which runs the rules engine and stores data in PostgreSQL and Redis">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+        <g font-family="var(--f-body)" font-size="13" fill="var(--fg)">
+          <text x="20" y="24" class="eyebrow" fill="var(--muted)" font-family="var(--f-mono)" font-size="11" letter-spacing="1.5">CLIENTS</text>
+          <rect x="20" y="40" width="190" height="56" rx="10" fill="var(--panel2)" stroke="var(--line)"/>
+          <text x="36" y="63" font-weight="600">Unity · Windows</text><text x="36" y="83" fill="var(--muted)" font-size="12">Steam build</text>
+          <rect x="20" y="110" width="190" height="56" rx="10" fill="var(--panel2)" stroke="var(--line)"/>
+          <text x="36" y="133" font-weight="600">Unity · Android</text><text x="36" y="153" fill="var(--muted)" font-size="12">Google Play build</text>
+          <rect x="20" y="180" width="190" height="56" rx="10" fill="var(--panel2)" stroke="var(--line)" stroke-dasharray="5 4"/>
+          <text x="36" y="203" font-weight="600">Browser (WebGL)</text><text x="36" y="223" fill="var(--muted)" font-size="12">Undecided, for invite links</text>
+          <text x="20" y="268" fill="var(--muted)" font-size="12">Renders state, animates,</text>
+          <text x="20" y="286" fill="var(--muted)" font-size="12">sends intents only:</text>
+          <text x="20" y="304" fill="var(--accent)" font-family="var(--f-mono)" font-size="12">{"type":"play","card":"7H"}</text>
+
+          <path d="M214 138 H330" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar)"/>
+          <text x="226" y="128" fill="var(--muted)" font-family="var(--f-mono)" font-size="11">WebSocket</text>
+          <text x="226" y="158" fill="var(--muted)" font-family="var(--f-mono)" font-size="11">+ REST (auth)</text>
+
+          <text x="340" y="24" fill="var(--muted)" font-family="var(--f-mono)" font-size="11" letter-spacing="1.5">SERVER (DOCKER)</text>
+          <rect x="340" y="40" width="300" height="250" rx="12" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+          <rect x="356" y="56" width="268" height="50" rx="8" fill="var(--panel2)" stroke="var(--line)"/>
+          <text x="372" y="78" font-weight="600">FastAPI gateway</text><text x="372" y="96" fill="var(--muted)" font-size="12">auth, rooms, invite codes, sockets</text>
+          <rect x="356" y="118" width="268" height="50" rx="8" fill="var(--panel2)" stroke="var(--line)"/>
+          <text x="372" y="140" font-weight="600">Room manager</text><text x="372" y="158" fill="var(--muted)" font-size="12">seats, ready-up, reconnect, timeouts</text>
+          <rect x="356" y="180" width="268" height="94" rx="8" fill="color-mix(in srgb,var(--accent) 12%,var(--panel2))" stroke="var(--accent)"/>
+          <text x="372" y="202" font-weight="600">Rules engine (pure Python)</text>
+          <text x="372" y="222" fill="var(--muted)" font-size="12">one module per game, shared interface</text>
+          <text x="372" y="242" fill="var(--muted)" font-family="var(--f-mono)" font-size="11.5">legal_actions · apply · view_for</text>
+          <text x="372" y="260" fill="var(--muted)" font-family="var(--f-mono)" font-size="11.5">seeded RNG · no I/O · fully tested</text>
+
+          <path d="M644 110 H730" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+          <path d="M644 220 H730" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)" stroke-dasharray="5 4"/>
+          <rect x="734" y="76" width="150" height="68" rx="10" fill="var(--panel2)" stroke="var(--line)"/>
+          <text x="750" y="102" font-weight="600">PostgreSQL</text><text x="750" y="122" fill="var(--muted)" font-size="12">accounts, match history</text>
+          <rect x="734" y="186" width="150" height="68" rx="10" fill="var(--panel2)" stroke="var(--line)" stroke-dasharray="5 4"/>
+          <text x="750" y="212" font-weight="600">Redis (later)</text><text x="750" y="232" fill="var(--muted)" font-size="12">room state, presence</text>
+          <text x="734" y="290" fill="var(--muted)" font-size="12">Dashed = not in MVP</text>
+        </g>
+      </svg>
+    </div>
+    <div class="cols3">
+      <div class="box"><h3>Server owns</h3><ul class="plain"><li>Shuffle and deal (seeded, logged)</li><li>Turn order and timers</li><li>Legal move validation</li><li>Scoring and win conditions</li><li>Per-player filtered views</li></ul></div>
+      <div class="box"><h3>Client owns</h3><ul class="plain"><li>Card table rendering</li><li>Input and drag to play</li><li>Animations, sound, haptics</li><li>Showing only legal moves as hints</li><li>Reconnect UI</li></ul></div>
+      <div class="box"><h3>Message rules</h3><ul class="plain"><li>Every client message has a seq id, server dedupes</li><li>Server sends full state snapshot on join or reconnect</li><li>Invalid action returns an error, state unchanged</li><li>Protocol is versioned from day one</li></ul></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-stack" hidden>
+    <div class="pd-head"><div><h2>Tech stack by phase</h2><p>What each phase actually needs installed and agreed before work starts. Tags show decision status.</p></div></div>
+    <div class="tbl"><table><thead><tr><th>Phase</th><th>Tools and tech</th><th>Must be ready before starting</th><th>Done when</th></tr></thead><tbody id="stackBody"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-costs" hidden>
+    <div class="pd-head"><div><h2>Zero-cost plan</h2><p>Every tool used to build, test and host the game is free. The only money in the whole plan is the store fees, and we pay them only if we decide to publish.</p></div></div>
+    <div class="sum">
+      <div class="box"><span class="eyebrow">Phases 1 to 5</span><div class="big" style="color:var(--ok)">₹0</div><small style="color:var(--muted)">Rules, engine, prototype, multiplayer, Android</small></div>
+      <div class="box"><span class="eyebrow">Google Play release</span><div class="big" style="color:var(--warn)">$25</div><small style="color:var(--muted)">One-time developer registration</small></div>
+      <div class="box"><span class="eyebrow">Steam release</span><div class="big" style="color:var(--red)">$100</div><small style="color:var(--muted)">Per app, recouped after $1,000 revenue</small></div>
+    </div>
+    <div class="legend"><span><span class="cost free" style="margin:0 4px 0 0">FREE</span>no limits that matter for us</span><span><span class="cost limit" style="margin:0 4px 0 0">FREE TIER</span>free, with a quota to watch</span><span><span class="cost paid" style="margin:0 4px 0 0">PAID</span>costs money</span></div>
+    <div class="tbl" style="margin-bottom:24px"><table><thead><tr><th>Phase</th><th>Tool</th><th>Cost</th><th>Detail</th></tr></thead><tbody id="costBody"></tbody></table></div>
+    <div class="box"><h3>Rules to stay free</h3><ul class="plain">
+      <li>No paid Unity Asset Store packs. Use free assets with CC0 or MIT licenses and record the license in /ASSETS.md.</li>
+      <li>Keep the repo lean: card art and audio stay well under the 10 GiB Git LFS quota.</li>
+      <li>Build Unity locally if GitHub Actions minutes run out. Making the repo public removes the limit.</li>
+      <li>Self-host PostgreSQL and Valkey on the free VM instead of paying for managed databases.</li>
+      <li>No custom domain. Use the VM IP or a free subdomain for the server, GitHub Pages for web pages.</li>
+      <li>Oracle needs a card at signup for verification. Set a budget alert at ₹1 so nothing bills by mistake.</li>
+      <li>Unity Personal is free until combined revenue and funding pass $200k. Not a concern for a hobby project.</li>
+    </ul></div>
+  </section>
+
+  <section class="view" id="v-decisions" hidden>
+    <div class="pd-head"><div><h2>Decision log</h2><p>Nothing marked proposed is final. Change it by discussion, then update this page.</p></div></div>
+    <div class="tbl" style="margin-bottom:28px"><table><thead><tr><th>Decision</th><th>Status</th><th>Current lean</th><th>Why / open point</th></tr></thead><tbody id="decBody"></tbody></table></div>
+    <h2 style="margin-bottom:14px">Known risks</h2>
+    <div class="tbl"><table><thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody id="riskBody"></tbody></table></div>
+  </section>
+</main>
+
+<footer><div class="wrap">The shared plan is the PROJECT DATA block in index.html. Status buttons and checkboxes on this page change only your own browser and are never shared. To update the plan for everyone, edit that block and commit. There is no login, sync or cloud saving.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   PROJECT DATA. Edit this block to update the plan, then commit index.html.
+   Task:    ["Task name", "status", "optional detail", "optional priority"]
+            status is one of: todo | doing | done | blocked
+   Update:  {d:"YYYY-MM-DD", s:"project|badam|gulam|savkar|mendikot", t:"What happened."}
+   Progress numbers everywhere on the page are calculated from this data.
+   ===================================================================== */
+
+const L = a => a.map(x => typeof x === "string" ? [x, "todo"] : x);
+
+/* Work that is not tied to one game. Counted once, under "Shared platform". */
+const SHARED = {
+ 1: [
+  ["Agree a spec template (one Markdown file per game)", "done", "Sections: setup, dealing, turns, legal moves, special cards, scoring, winning, edge cases, house rules, examples", "P0"],
+  ["Create the GitHub repo and push project documentation", "done", "", "P0"],
+  ["Choose the first game to build", "done", "Badam Saath: simplest turn logic, no teams or trumps", "P0"],
+ ],
+ 2: [
+  ["Define the shared game interface", "todo", "new_game(seed, players, options), legal_actions(state, p), apply(state, action), view_for(state, p), is_over, scores", "P0"],
+  ["Run pytest on every push (GitHub Actions)", "todo", "", "P1"],
+  ["Property tests: random games never crash or leak hidden cards", "todo", "Hypothesis", "P1"],
+  ["Simple random bot that plays legal moves", "todo", "Used for testing, not real AI", "P1"],
+ ],
+ 3: [
+  ["Confirm engine choice (Unity vs Unreal)", "todo", "", "P0"],
+  ["Unity project skeleton and folder conventions", "todo", "", "P0"],
+  ["Reusable card table scene and card sprite atlas", "todo", "", "P0"],
+  ["Generate C# DTOs from the Python state schema", "todo", "Keeps client and server in sync", "P1"],
+  ["Basic card animations and sounds", "todo", "", "P2"],
+ ],
+ 4: [
+  ["FastAPI service with a WebSocket endpoint per room", "todo", "", "P0"],
+  ["Room codes, invite links, join / leave / ready-up", "todo", "", "P0"],
+  ["Message protocol v1 with seq ids and error codes", "todo", "Write it as a doc first", "P0"],
+  ["Send each player only view_for(state, player)", "todo", "", "P0"],
+  ["Reconnect with session token, turn timeouts, abandoned rooms", "todo", "", "P1"],
+  ["Unity WebSocket client and lobby screens", "todo", "", "P0"],
+ ],
+ 5: [
+  ["Android build pipeline", "todo", "", "P0"],
+  ["Visual design pass: table, cards, avatars, scoreboard", "todo", "", "P1"],
+  ["Layouts for phones, tablets, ultrawide", "todo", "", "P1"],
+  ["Haptics and sound polish", "todo", "", "P2"],
+  ["Test on a low-end Android phone and a mid PC", "todo", "", "P0"],
+  ["Decide on a browser (WebGL) build for invite links", "todo", "", "P1"],
+ ],
+ 6: [
+  ["Accounts and persistent stats, if needed", "todo", "", "P1"],
+  ["Logging, error tracking, metrics, backups", "todo", "", "P0"],
+  ["CI/CD for server images and client builds", "todo", "", "P1"],
+  ["Load test rooms and recovery after a server restart", "todo", "", "P1"],
+  ["Steamworks integration (invites, overlay), if useful", "todo", "", "P2"],
+  ["Store pages, privacy policy, data safety form", "todo", "", "P0"],
+  ["Google Play closed testing with real testers", "todo", "Check the current tester-count rule for new personal accounts", "P0"],
+ ],
+};
+
+/* One entry per game. phases[0..5] map to Phase 1..6. Work for that game only. */
+const GAMES = [
+ { key: "badam", name: "Badam Saath", icon: "♦", docDone: true,
+   alt: "Also called Badam 7, Seven of Hearts or Sevens. Build suits outward from the 7.",
+   questions: [],
+   phases: [
+    L([
+     ["Confirm variant and house rules", "done"],
+     ["Document dealing and the 7♥ opening rule", "done"],
+     ["Document legal moves and passing", "done"],
+     ["Document scoring and end conditions", "done"],
+     ["Document edge cases and worked examples", "done"],
+    ]),
+    L([
+     ["Card, Suit and Rank model", "done", "src/badam_saath/cards.py: Suit and Rank enums, immutable Card dataclass, deck_creation() for a 52-card deck. Tests cover size, uniqueness, suit/rank combinations, equality and immutability."],
+     ["Validate one move: is_legal_move()", "done", "src/badam_saath/rules.py: rejects an already-played card, only a 7 opens a suit, allows one rank below the lowest or above the highest played card in an open suit."],
+     ["Return legal moves for a hand: get_legal_moves()", "done", "Takes a hand and the played cards, returns list[Card]. Covered by tests."],
+     ["Enforce 7♥ opening every round", "todo", "Lives in the game-state layer, not inside is_legal_move()."],
+     ["Game state, player turns and scoring", "todo", "Follow the Badam Saath spec."],
+     ["Complete a full playable round", "todo"],
+     ["Rule tests passing", "doing", "21 passed on 2 Jan 2027 with tests/test_game.py left out. That file is unfinished and stops a plain pytest run."],
+    ]),
+    L(["Card table scene for Badam Saath", "Render hands and played suit rows", "Turn indicator and legal-move hints", "Scores and round-end screen"]),
+    L(["Validate Badam Saath moves on the server", "Sync player-visible state (own hand only)", "Full online match test, including reconnect"]),
+    L(["Game-specific visuals and card animations", "Regression-test the rules on the Android build"]),
+    L(["Include in the friends test build", "Closed-testing sign-off"]),
+   ]},
+ { key: "gulam", name: "Gulam Chor", icon: "♣", docDone: false,
+   alt: "Pair-matching game. The player left with the odd jack loses.",
+   questions: ["Which jack is removed from the deck?", "Do pairs need matching colour or only matching rank?", "Is there a penalty or just a single loser per round?"],
+   phases: [
+    L(["Confirm which jack is removed", "Confirm the pair-matching rule", "Document dealing and turn flow", "Document loser and round-end rules", "Document edge cases and worked examples"]),
+    L(["Deck and deal setup", "Pair removal", "Legal turn actions", "Detect the player left with the odd jack", "Calculate the round result", "Unit and example-round tests"]),
+    L(["Game table and player hands", "Display and remove matching pairs", "Turn flow", "Final loser / result screen"]),
+    L(["Validate pair and turn actions on the server", "Sync player-visible state", "Full online match test"]),
+    L(["Pair-removal feedback and animation", "Regression-test round edge cases on Android"]),
+    L(["Include in the friends test build", "Closed-testing sign-off"]),
+   ]},
+ { key: "savkar", name: "Savkar Bhikar", icon: "♠", docDone: false,
+   alt: "Rank-based shedding game. Confirm the names used in our group.",
+   questions: ["What are the exact rank titles and how many ranks for 4, 5, 6 players?", "Which cards are swapped between ranks at the start of the next round?", "Can the same combination (single, pair, triple) be beaten only by same-size sets?"],
+   phases: [
+    L(["Confirm rank titles and player counts", "Document card exchange between ranks", "Confirm valid combinations and beating rules", "Document scoring", "Document edge cases and worked examples"]),
+    L(["Rank and player state", "Card-combination validation", "Rank-based card exchange", "Round and match scoring", "Unit and example-round tests"]),
+    L(["Game table and player hands", "Display and validate combinations", "Rank and exchange UI", "Round and match scores"]),
+    L(["Validate turns and combinations on the server", "Sync rank and exchange state", "Full online match test"]),
+    L(["Rank and exchange screens polish", "Regression-test special rules on Android"]),
+    L(["Include in the friends test build", "Closed-testing sign-off"]),
+   ]},
+ { key: "mendikot", name: "Mendikot", icon: "♥", docDone: false,
+   alt: "Team trick-taking game focused on capturing tens.",
+   questions: ["Which trump selection method do we use as default?", "Deck size and cards removed for 6 or 8 players?", "How are a full sweep and whitewash scored across rounds?"],
+   phases: [
+    L(["Confirm the trump-selection method", "Confirm deck size and removed cards", "Document team and trick rules", "Document sweep and whitewash scoring", "Document edge cases and worked examples"]),
+    L(["Deck and team setup", "Trump selection", "Validate trick-taking moves", "Calculate captured tens and score", "Detect round and match winner", "Unit and example-round tests"]),
+    L(["Team-based game table", "Display hands, trick and trump", "Trick resolution", "Team scores and round result"]),
+    L(["Validate trick actions on the server", "Sync team and trump state", "Full online match test"]),
+    L(["Trick and trump feedback polish", "Regression-test scoring edge cases on Android"]),
+    L(["Include in the friends test build", "Closed-testing sign-off"]),
+   ]},
+];
+
+/* Newest information wins. Add new lines at the bottom. */
+const UPDATES = [
+ {d: "2026-10-14", s: "project", t: "Plan page published: six phases, tech stack per phase, architecture, decision log and risks."},
+ {d: "2026-10-14", s: "project", t: "Decision: development stays on free tools. Proposed free hosting on Oracle Cloud Always Free. Store fees ($25 Google Play, $100 Steam) apply only at release."},
+ {d: "2026-10-14", s: "project", t: "Distribution plan: a browser (WebGL) build as the main shareable link, plus itch.io downloads for Windows and Android."},
+ {d: "2026-10-15", s: "project", t: "Project documentation pushed to GitHub."},
+ {d: "2026-10-15", s: "badam", t: "Python project and test scaffolding created. test_deck_creation passes (run with PYTHONPATH=src)."},
+ {d: "2026-10-16", s: "badam", t: "Phase 1 complete: rules, edge cases and decisions documented."},
+ {d: "2026-10-16", s: "badam", t: "Card model finished in cards.py: Suit and Rank enums, immutable Card dataclass, deck_creation()."},
+ {d: "2026-10-16", s: "badam", t: "is_legal_move() implemented in rules.py. Last confirmed test run: 16 passed in 0.03s."},
+ {d: "2026-10-16", s: "badam", t: "King-boundary test drafted, not yet run. Next: get_legal_moves(), then the 7♥ opening rule in the game-state layer."},
+ {d: "2026-10-16", s: "project", t: "Page restructured: Overall progress is calculated from the shared platform plus all four games, and each game has its own tab. Gulam Chor, Savkar Bhikar and Mendikot have not started."},
+ {d: "2027-01-02", s: "badam", t: "is_legal_move() and get_legal_moves() done, 21 tests pass (unfinished test_game.py left out). Next: game state and players in game.py, then the 7♥ opening rule."},
+];
+/* ===================== END OF PROJECT DATA ===================== */
+
+/* ===== Static plan content ===== */
+const PHASES=[
+ {id:1,name:"Game rules and specifications",short:"Rules & specs",
+  goal:"Write down exactly how each game is played in our group, including regional variants, before any code. This spec becomes the test suite in phase 2.",
+  tech:[["Docs","Markdown in the Git repo, /specs/<game>.md","free"],["Repo","GitHub Free, issues for each open rule question","free"],["Fixtures","YAML or JSON example rounds, machine readable","free"]],
+  req:["Two people who actually play each game","A shared GitHub repo","Spec template agreed"],
+  out:["4 reviewed spec docs","Variant table per game","Example rounds as data files"],
+  deps:"None. This is the starting point."},
+ {id:2,name:"Python rules engine",short:"Rules engine",
+  goal:"A pure Python library with no networking and no UI. Given a state and an action it returns the new state, or rejects the action. Same seed and same actions always give the same game.",
+  tech:[["Language","Python 3.12+","free"],["Models","Pydantic for state and action schemas (also gives JSON schema for C#)","free"],["Tests","pytest, Hypothesis","free"],["Quality","ruff, mypy, pre-commit","free"],["CI","GitHub Actions (2,000 min/month on private repos, unlimited on public)","limit"]],
+  req:["Spec doc for the first game finished","Interface reviewed by everyone writing rules"],
+  out:["rules package installable with pip","CI green, high coverage on rules modules","10,000 bot-vs-bot games run without error"],
+  deps:"Phase 1 spec for the first game."},
+ {id:3,name:"Playable game prototype",short:"Prototype",
+  goal:"One game playable on one machine in Unity, driven by mock state shaped exactly like the engine's output. Look and feel can be rough.",
+  tech:[["Engine","Unity 6 Personal, 2D, URP. Free under $200k revenue + funding, no runtime fee, splash screen optional","limit"],["Language","C#","free"],["UI / anim","uGUI or UI Toolkit, TextMeshPro, DOTween (free edition, not Pro)","free"],["Assets","Card faces drawn by us or CC0 packs, one sprite atlas","free"],["VCS","Git LFS on GitHub Free: 10 GiB storage + 10 GiB bandwidth per month","limit"]],
+  req:["Engine decision confirmed","State JSON schema stable for the first game"],
+  out:["Hotseat or replay playable build for Windows","Recorded game replays correctly in the client"],
+  deps:"Phase 2 state schema. Can start in parallel once the schema is frozen."},
+ {id:4,name:"Online multiplayer",short:"Multiplayer",
+  goal:"Friends join a private room with a code or link and play the first game over the internet. The server runs the phase 2 engine.",
+  tech:[["Server","FastAPI, Uvicorn, native WebSockets","free"],["Client","NativeWebSocket (MIT licensed Unity package)","free"],["State","In-memory rooms first, one server process","free"],["DB","PostgreSQL self-hosted, only if accounts are needed now","free"],["Ops","Docker Compose locally","free"],["Test host","Oracle Cloud Always Free Arm VM (currently 2 OCPU / 12 GB)","limit"]],
+  req:["Phase 2 engine passing tests","Phase 3 client can render any state snapshot"],
+  out:["4 friends finish a full match online","Killing a client and rejoining restores the game","Invalid or duplicate messages never corrupt state"],
+  deps:"Phases 2 and 3."},
+ {id:5,name:"UI, Android and game polish",short:"Polish & Android",
+  goal:"Make it feel like a real game and run well on cheap Android phones.",
+  tech:[["Android","Unity Android, IL2CPP, ARM64, AAB output","free"],["Assets","Addressables if build size grows","free"],["Profiling","Unity Profiler on our own phones","free"],["Web","Unity WebGL build, hosted on GitHub Pages or itch.io (evaluate only)","free"],["Sound","Freesound CC0 clips or self-recorded","free"]],
+  req:["Multiplayer stable for the first game","Access to real Android test devices"],
+  out:["Stable 60 fps on target low-end phone","All four games playable online"],
+  deps:"Phase 4."},
+ {id:6,name:"Production and store release",short:"Release",
+  goal:"Ship a test build to friends, then decide on public release on Steam and Google Play.",
+  tech:[["Hosting","Docker on Oracle Cloud Always Free VM","limit"],["Data","PostgreSQL + Valkey (free Redis fork) self-hosted on the same VM","free"],["Observability","Sentry free Developer plan, structured logs, Uptime Kuma self-hosted","limit"],["CI","GitHub Actions + GameCI. Unity builds eat minutes, so build locally if private repo minutes run out","limit"],["Steam","Steamworks.NET (free). Steam Direct fee $100 per app, recouped after $1,000 revenue","paid"],["Android","Google Play Console. One-time $25 developer registration","paid"],["Policy page","Privacy policy on GitHub Pages, no paid domain","free"]],
+  req:["Steam partner account and $100 app fee (only if we go to Steam)","Google Play developer account ($25 one-time)","Privacy policy hosted on GitHub Pages"],
+  out:["Friends test build live","Crash-free rate measured","Go / no-go decision for public launch"],
+  deps:"Phase 5."},
+];
+const STACK_TAGS={1:"confirmed",2:"proposed",3:"proposed",4:"proposed",5:"proposed",6:"undecided"};
+const DECISIONS=[
+ ["Game engine","proposed","Unity 2D","Unreal is heavy for a 2D card game and its Android builds are large. Pick Unreal only if someone on the team already knows it well."],
+ ["Rules live in Python on the server","proposed","Yes","Single source of truth. Cost: no offline play without the server, or a second C# copy of rules."],
+ ["Backend framework","proposed","FastAPI + WebSockets","Good fit for async rooms. Alternative: a dedicated game server like Nakama or Colyseus."],
+ ["Persistent database","proposed","PostgreSQL","Not needed until accounts and stats exist."],
+ ["Shared state / scaling","later","Redis","Only when running more than one server process."],
+ ["Accounts for MVP","undecided","Guest name + room code","Steam / Google sign-in later."],
+ ["First game to build","confirmed","Badam Saath (Badam 7)","Simplest turn logic, no teams or trumps. Now the one being implemented in the rules engine."],
+ ["Browser build","undecided","Evaluate in phase 5","Useful for invite links, but WebGL on mobile browsers is weak."],
+ ["Cloud host","proposed","Oracle Cloud Always Free","Only real always-on free VM with WebSocket support. Oracle halved the Arm free quota in 2026 to 2 OCPU / 12 GB, still plenty for card rooms. Signup needs a card for verification. Backup: home PC + Cloudflare Tunnel (free)."],
+ ["Budget","confirmed","Zero spend until release","Every dev tool is free. Only store fees cost money, paid only if we publish."],
+ ["AI opponents","later","After launch","Random legal-move bot exists from phase 2 for testing."],
+];
+const RISKS=[
+ ["Rule disagreements between players from different regions","hi","Phase 1 variant table and room-level rule options"],
+ ["Two languages (Python server, C# client) drift apart","hi","Generate C# types from the Pydantic schema, versioned protocol"],
+ ["Scope creep: four games at once","hi","Ship one game fully online before starting the others"],
+ ["Mobile network drops mid-game","md","Reconnect tokens, snapshot on rejoin, turn timeouts"],
+ ["Hobby project loses momentum","md","Small phases, playable build early, weekly sync"],
+ ["Store compliance and release requirements","md","Start privacy docs and testing track early in phase 6"],
+ ["Free tier gets cut or account reclaimed","md","Everything in Docker Compose so we can move hosts in an hour. Nightly DB backup to GitHub or Google Drive"],
+ ["Hosting cost if it grows past free limits","lo","One small VM handles many card rooms; measure before scaling"],
+];
+
+/* ===================== PAGE LOGIC (no need to edit for updates) ===================== */
+PHASES.forEach(p => { p.shared = SHARED[p.id] || []; });
+const CHECK = ["Variant and alternate names", "Player count and teams", "Deck and dealing", "Turn order and start", "Legal and illegal moves", "Special cards", "Scoring and penalties", "Round and match win", "Edge cases", "House rules (optional)", "Example scenarios"];
+const ORDER = ["todo", "doing", "done", "blocked"];
+const LABEL = {todo: "Not started", doing: "In progress", done: "Done", blocked: "Blocked"};
+const SCOPES = [{key: "shared", name: "Shared platform", icon: "⚙"}].concat(GAMES.map(g => ({key: g.key, name: g.name, icon: g.icon})));
+const SCOPE_BY = Object.fromEntries(SCOPES.map(s => [s.key, s]));
+const GAME_BY = Object.fromEntries(GAMES.map(g => [g.key, g]));
+
+/* Browser-only overrides. The shared plan is always the data block above. */
+const KEY = "cardhub-plan-v2";
+let S = {tasks: {}, checks: {}};
+try { const r = localStorage.getItem(KEY); if (r) S = Object.assign(S, JSON.parse(r)); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+const scopeTasks = (sc, pi) => sc === "shared" ? PHASES[pi].shared : GAME_BY[sc].phases[pi];
+const tkey = (sc, pi, i) => sc + "-" + pi + "-" + i;
+const defStatus = (sc, pi, i) => scopeTasks(sc, pi)[i][1];
+const status = (sc, pi, i) => S.tasks[tkey(sc, pi, i)] || defStatus(sc, pi, i);
+
+/* The one place progress is calculated. sc / pi of null mean "all". */
+function T(sc, pi) {
+  const c = {todo: 0, doing: 0, done: 0, blocked: 0, total: 0};
+  SCOPES.forEach(s => {
+    if (sc != null && s.key !== sc) return;
+    PHASES.forEach((_, p) => {
+      if (pi != null && p !== pi) return;
+      scopeTasks(s.key, p).forEach((_, i) => { c[status(s.key, p, i)]++; c.total++; });
+    });
+  });
+  c.pct = c.total ? Math.round(c.done / c.total * 100) : 0;
+  return c;
+}
+const stateOf = c => c.total && c.done === c.total ? "done" : c.blocked ? "blocked" : (c.doing || c.done) ? "doing" : "todo";
+const fmtDate = d => { try { return new Date(d + "T00:00:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", year: "numeric"}); } catch (e) { return d; } };
+const lastUpdated = () => UPDATES.reduce((m, u) => u.d > m ? u.d : m, "");
+const scopeLabel = k => k === "project" ? "Project" : (SCOPE_BY[k] ? SCOPE_BY[k].icon + " " + SCOPE_BY[k].name : k);
+
+let cur = 2;            /* phase shown in Phase detail */
+let ufilter = "all";    /* filter in Updates */
+
+function activeText() {
+  const parts = [];
+  PHASES.forEach((p, pi) => {
+    const who = SCOPES.filter(s => T(s.key, pi).doing > 0).map(s => s.name);
+    if (who.length) parts.push("Phase " + p.id + " " + p.short + " (" + who.join(", ") + ")");
+  });
+  return parts.length ? parts.join(" · ") : "Nothing in progress";
+}
+function taskRow(sc, pi, i, t) {
+  const s = status(sc, pi, i), edited = S.tasks[tkey(sc, pi, i)];
+  return '<div class="task" data-s="' + s + '"><span class="dot"></span><div class="txt"><div>' + esc(t[0]) +
+    (t[3] ? '<span class="prio ' + (t[3] === "P0" ? "p0" : "") + '">' + t[3] + '</span>' : "") +
+    (edited ? '<span class="prio">edited here</span>' : "") + '</div>' +
+    (t[2] ? '<small>' + esc(t[2]) + '</small>' : "") + '</div>' +
+    '<button class="st" type="button" data-sc="' + sc + '" data-pi="' + pi + '" data-i="' + i + '" data-s="' + s + '">' + LABEL[s] + '</button></div>';
+}
+const bar = pc => '<span class="bar"><i style="width:' + pc + '%"></i></span>';
+const pills = c => ORDER.map(s => '<span class="st" data-s="' + s + '">' + LABEL[s] + ' · ' + c[s] + '</span>').join("");
+
+/* ---------- rail + hero ---------- */
+function renderRail() {
+  document.getElementById("rail").innerHTML = PHASES.map((p, pi) => {
+    const t = T(null, pi);
+    return '<button class="ph" type="button" aria-pressed="' + (p.id === cur) + '" data-p="' + p.id + '"><span class="n"><span>PHASE ' + p.id + '</span>' +
+      (t.doing ? '<span class="now">ACTIVE</span>' : "") + '</span><span class="t">' + p.short + '</span>' +
+      '<span class="mono" style="font-size:11.5px;color:var(--muted)">' + t.pct + '% · ' + t.done + '/' + t.total + '</span>' + bar(t.pct) + '</button>';
+  }).join("");
+  const o = T(null, null);
+  document.getElementById("overallPct").textContent = o.pct + "%";
+  document.getElementById("overallBar").style.width = o.pct + "%";
+  document.getElementById("overallCount").textContent = o.done + " of " + o.total + " tasks";
+  document.getElementById("activeNow").innerHTML = "Active now: <b style=\"color:var(--fg)\">" + esc(activeText()) + "</b>";
+  document.getElementById("lastUpd").textContent = "updated " + fmtDate(lastUpdated());
+}
+
+/* ---------- Overall progress ---------- */
+function listByStatus(s) {
+  const out = [];
+  SCOPES.forEach(sc => PHASES.forEach((p, pi) => scopeTasks(sc.key, pi).forEach((t, i) => { if (status(sc.key, pi, i) === s) out.push({sc, pi, t}); })));
+  return out;
+}
+function boardRows(list, empty) {
+  if (!list.length) return '<p style="color:var(--muted);font-size:13.5px">' + empty + '</p>';
+  return list.map(x => '<div class="row2"><span class="scope">' + x.sc.icon + ' ' + esc(x.sc.name) + '</span><div>' + esc(x.t[0]) +
+    '<small>Phase ' + (x.pi + 1) + (x.t[2] ? ' · ' + esc(x.t[2]) : '') + '</small></div></div>').join("");
+}
+function renderOverview() {
+  const o = T(null, null);
+  document.getElementById("ovStats").innerHTML =
+    '<div class="box"><span class="eyebrow">Overall progress</span><div class="big" style="color:var(--accent)">' + o.pct + '%</div><div class="bar"><i style="width:' + o.pct + '%"></i></div><small style="color:var(--muted);display:block;margin-top:8px">' + o.done + ' of ' + o.total + ' tasks done</small></div>' +
+    '<div class="box"><span class="eyebrow">Task status</span><div class="chips" style="margin-top:12px">' + pills(o) + '</div></div>' +
+    '<div class="box"><span class="eyebrow">Active now</span><p style="margin-top:10px;font-size:14px">' + esc(activeText()) + '</p></div>';
+
+  const rows = SCOPES.map(sc => {
+    const tot = T(sc.key, null), goto = sc.key === "shared" ? "phase" : "game-" + sc.key;
+    return '<tr><td><button class="link" type="button" data-goto="' + goto + '">' + sc.icon + ' ' + esc(sc.name) + '</button><small>' + tot.pct + '% · ' + tot.done + '/' + tot.total + '</small></td>' +
+      PHASES.map((_, pi) => cellTd(T(sc.key, pi))).join("") + '<td>' + cell(tot, true) + '</td></tr>';
+  }).join("");
+  const sum = '<tr class="sumrow"><td>All scopes</td>' + PHASES.map((_, pi) => cellTd(T(null, pi))).join("") + '<td>' + cell(o, true) + '</td></tr>';
+  document.getElementById("matrix").innerHTML = '<table class="mx"><thead><tr><th>Scope</th>' + PHASES.map(p => '<th>' + p.id + '. ' + esc(p.short) + '</th>').join("") + '<th>Total</th></tr></thead><tbody>' + rows + sum + '</tbody></table>';
+
+  document.getElementById("ovDoing").innerHTML = boardRows(listByStatus("doing"), "Nothing in progress.");
+  document.getElementById("ovBlocked").innerHTML = boardRows(listByStatus("blocked"), "Nothing is blocked.");
+  document.getElementById("ovLatest").innerHTML = updList(sortedUpdates("all").slice(0, 5), true);
+}
+function cell(t, strong) {
+  return '<div class="mono">' + (strong ? '<b>' + t.pct + '%</b>' : t.pct + '%') + '</div>' + bar(t.pct) + '<small>' + t.done + '/' + t.total + '</small>' + (t.doing ? '<small class="act">' + t.doing + ' in progress</small>' : "");
+}
+function cellTd(t) { return '<td>' + cell(t) + '</td>'; }
+
+/* ---------- Updates ---------- */
+function sortedUpdates(f) {
+  return UPDATES.map((u, idx) => Object.assign({idx}, u)).filter(u => f === "all" || u.s === f).sort((a, b) => b.d.localeCompare(a.d) || b.idx - a.idx);
+}
+function updList(list, withDate) {
+  if (!list.length) return '<p style="color:var(--muted);font-size:13.5px">No updates yet.</p>';
+  return '<ul class="upd-list">' + list.map(u => '<li><span class="scope ' + (u.s === "project" ? "project" : "") + '">' + esc(scopeLabel(u.s)) + (withDate ? ' · ' + esc(u.d.slice(5)) : '') + '</span><span>' + esc(u.t) + '</span></li>').join("") + '</ul>';
+}
+function renderUpdates() {
+  const keys = ["all", "project"].concat(GAMES.map(g => g.key));
+  document.getElementById("ufilters").innerHTML = keys.map(k => {
+    const n = k === "all" ? UPDATES.length : UPDATES.filter(u => u.s === k).length;
+    return '<button class="fchip" type="button" data-uf="' + k + '" aria-pressed="' + (ufilter === k) + '">' + (k === "all" ? "All updates" : esc(scopeLabel(k))) + '<span>' + n + '</span></button>';
+  }).join("");
+  const list = sortedUpdates(ufilter), days = [];
+  list.forEach(u => { let d = days.find(x => x.d === u.d); if (!d) { d = {d: u.d, items: []}; days.push(d); } d.items.push(u); });
+  document.getElementById("ulist").innerHTML = days.length ? days.map(d => '<div class="upd-day"><h3>' + esc(fmtDate(d.d)) + '</h3>' + updList(d.items, false) + '</div>').join("") : '<p style="color:var(--muted)">No updates for this filter.</p>';
+}
+
+/* ---------- Game tabs ---------- */
+function nextAction(g) {
+  for (const s of ["doing", "todo"]) for (let pi = 0; pi < PHASES.length; pi++) {
+    const i = g.phases[pi].findIndex((_, k) => status(g.key, pi, k) === s);
+    if (i >= 0) return (s === "doing" ? "In progress" : "Up next") + " · Phase " + (pi + 1) + " " + PHASES[pi].short + ": " + g.phases[pi][i][0];
+  }
+  return "All tasks for this game are done.";
+}
+const checkOn = (g, ci) => { const k = "chk-" + g.key + "-" + ci; return k in S.checks ? S.checks[k] : !!g.docDone; };
+function renderGames() {
+  GAMES.forEach(g => {
+    const t = T(g.key, null), state = stateOf(t);
+    const docs = CHECK.filter((_, ci) => checkOn(g, ci)).length;
+    document.getElementById("v-game-" + g.key).innerHTML =
+      '<div class="pd-head"><div><span class="eyebrow">Game tracker</span><h2 style="margin-top:6px">' + g.icon + ' ' + esc(g.name) + '</h2><p>' + esc(g.alt) + ' Progress here counts only this game\'s own tasks. Nothing done for another game is counted.</p></div>' +
+      '<div class="meter" style="min-width:210px"><span class="eyebrow">Game progress</span><div class="big" style="margin-top:8px">' + t.pct + '%</div><div class="bar"><i style="width:' + t.pct + '%"></i></div><small>' + t.done + ' of ' + t.total + ' tasks done' + (state === "todo" ? " · not started" : "") + '</small></div></div>' +
+      '<div class="next"><span class="eyebrow">Next action</span><div style="margin-top:6px">' + esc(nextAction(g)) + '</div></div>' +
+      '<div class="sum">' + PHASES.map((p, pi) => { const pt = T(g.key, pi); return '<div class="box"><span class="eyebrow">Phase ' + p.id + '</span><div style="font-weight:600;margin-top:7px">' + esc(p.short) + '</div><div class="big">' + pt.pct + '%</div>' + '<div class="bar"><i style="width:' + pt.pct + '%"></i></div><small style="color:var(--muted)">' + pt.done + ' / ' + pt.total + ' tasks</small></div>'; }).join("") + '</div>' +
+      '<div class="games">' + PHASES.map((p, pi) => { const pt = T(g.key, pi); return '<div class="box game"><h3><span>Phase ' + p.id + ': ' + esc(p.short) + '</span><span class="st" data-s="' + stateOf(pt) + '">' + pt.pct + '%</span></h3>' + g.phases[pi].map((task, i) => taskRow(g.key, pi, i, task)).join("") + '</div>'; }).join("") + '</div>' +
+      '<div class="games" style="margin-top:16px"><div class="box"><h3>Rules documentation checklist <span class="mono" style="font-size:12px;color:var(--muted)">' + docs + '/' + CHECK.length + '</span></h3><p style="color:var(--muted);font-size:13px;margin-bottom:8px">Detail behind Phase 1. Not counted separately in progress.</p>' +
+        CHECK.map((c, ci) => '<label class="check"><input type="checkbox" id="chk-' + g.key + '-' + ci + '" data-chk="' + g.key + '-' + ci + '"' + (checkOn(g, ci) ? " checked" : "") + '> ' + c + '</label>').join("") + '</div>' +
+      '<div class="stack"><div class="box"><h3>Open rule questions</h3>' + (g.questions.length ? '<ul class="plain">' + g.questions.map(q => '<li>' + esc(q) + '</li>').join("") + '</ul>' : '<p style="color:var(--muted);font-size:14px">None recorded.</p>') + '</div>' +
+      '<div class="box"><h3>Updates for ' + esc(g.name) + '</h3>' + updList(sortedUpdates(g.key), true) + '</div></div></div>';
+  });
+}
+
+/* ---------- Phase detail ---------- */
+function renderPhase() {
+  const pi = cur - 1, p = PHASES[pi], t = T(null, pi);
+  document.getElementById("v-phase").innerHTML =
+    '<div class="pd-head"><div><span class="eyebrow">Phase ' + p.id + ' of 6 · ' + t.pct + '% across all games and shared work</span><h2 style="margin-top:6px">' + esc(p.name) + '</h2><p>' + esc(p.goal) + '</p></div><div class="chips" style="margin:0">' + pills(t) + '</div></div>' +
+    '<div class="grid2"><div class="stack">' +
+      '<div class="box"><h3>Shared platform tasks <span class="mono" style="font-size:12px;color:var(--muted)">' + T("shared", pi).pct + '% · click a status to change it in this browser</span></h3>' + p.shared.map((x, i) => taskRow("shared", pi, i, x)).join("") + '</div>' +
+      '<div class="box"><h3>This phase, game by game</h3>' + GAMES.map(g => { const gt = T(g.key, pi); return '<div class="ov-row"><div><button class="link" type="button" data-goto="game-' + g.key + '">' + g.icon + ' ' + esc(g.name) + '</button><small style="display:block;color:var(--muted)">' + gt.done + ' of ' + gt.total + ' tasks done</small></div><span class="st" data-s="' + stateOf(gt) + '">' + (stateOf(gt) === "todo" ? "Not started" : gt.pct + "%") + '</span>' + bar(gt.pct) + '</div>'; }).join("") + '</div>' +
+    '</div><div class="stack">' +
+      '<div class="box"><h3>Tech for this phase <span class="tag ' + STACK_TAGS[p.id] + '">' + STACK_TAGS[p.id] + '</span></h3>' + p.tech.map(x => '<div class="techrow"><span class="k">' + x[0] + '</span><span>' + esc(x[1]) + costTag(x[2]) + '</span></div>').join("") + '</div>' +
+      '<div class="box"><h3>Requirements to start</h3><ul class="plain">' + p.req.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul></div>' +
+      '<div class="box"><h3>Done when</h3><ul class="plain">' + p.out.map(r => '<li>' + esc(r) + '</li>').join("") + '</ul><p style="margin-top:12px;font-size:13px;color:var(--muted)"><span class="eyebrow">Depends on</span><br>' + esc(p.deps) + '</p></div>' +
+    '</div></div>';
+}
+
+/* ---------- Static tables ---------- */
+const COST = {free: "FREE", limit: "FREE TIER", paid: "PAID"};
+const costTag = c => c ? '<span class="cost ' + c + '">' + COST[c] + '</span>' : "";
+function renderStatic() {
+  document.getElementById("stackBody").innerHTML = PHASES.map(p => '<tr><td><b>' + p.id + '. ' + p.short + '</b><br><span class="tag ' + STACK_TAGS[p.id] + '" style="margin:4px 0 0">' + STACK_TAGS[p.id] + '</span></td><td>' +
+    p.tech.map(t => '<div><span class="mono" style="color:var(--muted);font-size:12px">' + t[0] + ':</span> ' + esc(t[1]) + costTag(t[2]) + '</div>').join("") + '</td><td class="muted">' + p.req.map(esc).join("<br>") + '</td><td class="muted">' + p.out.map(esc).join("<br>") + '</td></tr>').join("");
+  document.getElementById("costBody").innerHTML = PHASES.flatMap(p => p.tech.map(t => '<tr><td class="muted">' + p.id + '. ' + p.short + '</td><td><b>' + t[0] + '</b></td><td>' + costTag(t[2]).replace("margin-left:6px", "") + '</td><td class="muted">' + esc(t[1]) + '</td></tr>')).join("");
+  document.getElementById("decBody").innerHTML = DECISIONS.map(d => '<tr><td><b>' + d[0] + '</b></td><td><span class="tag ' + d[1] + '" style="margin:0">' + d[1] + '</span></td><td>' + esc(d[2]) + '</td><td class="muted">' + esc(d[3]) + '</td></tr>').join("");
+  document.getElementById("riskBody").innerHTML = RISKS.map(r => '<tr><td>' + esc(r[0]) + '</td><td><span class="sev ' + r[1] + '">' + {hi: "HIGH", md: "MEDIUM", lo: "LOW"}[r[1]] + '</span></td><td class="muted">' + esc(r[2]) + '</td></tr>').join("");
+}
+
+/* ---------- local-edit banner ---------- */
+function renderBanner() {
+  const n = Object.keys(S.tasks).length + Object.keys(S.checks).length, b = document.getElementById("localBanner");
+  b.hidden = n === 0;
+  document.getElementById("localCount").textContent = n + (n === 1 ? " change is" : " changes are");
+}
+
+function renderAll() { renderRail(); renderOverview(); renderUpdates(); renderGames(); renderPhase(); renderBanner(); }
+
+/* ---------- events ---------- */
+function showTab(v) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
+  document.querySelectorAll("section.view").forEach(s => { s.hidden = s.id !== "v-" + v; });
+}
+document.getElementById("tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) { showTab(t.dataset.v); try { history.replaceState(null, "", "#" + t.dataset.v); } catch (er) {} } });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]"); if (g) { showTab(g.dataset.goto); window.scrollTo({top: 0}); return; }
+  const r = e.target.closest(".ph"); if (r) { cur = +r.dataset.p; showTab("phase"); renderRail(); renderPhase(); return; }
+  const f = e.target.closest("[data-uf]"); if (f) { ufilter = f.dataset.uf; renderUpdates(); return; }
+  const b = e.target.closest("button[data-sc]");
+  if (b) {
+    const sc = b.dataset.sc, pi = +b.dataset.pi, i = +b.dataset.i, k = tkey(sc, pi, i);
+    const next = ORDER[(ORDER.indexOf(status(sc, pi, i)) + 1) % ORDER.length];
+    if (next === defStatus(sc, pi, i)) delete S.tasks[k]; else S.tasks[k] = next;
+    save(); renderAll();
+  }
+});
+document.addEventListener("change", e => {
+  const c = e.target.dataset.chk; if (!c) return;
+  const gk = c.split("-")[0], ci = +c.split("-")[1], k = "chk-" + c, def = !!GAME_BY[gk].docDone;
+  if (e.target.checked === def) delete S.checks[k]; else S.checks[k] = e.target.checked;
+  save(); renderAll();
+});
+const toast = m => { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); };
+document.getElementById("resetBtn").addEventListener("click", () => { S = {tasks: {}, checks: {}}; save(); renderAll(); toast("Back to the shared plan"); });
+document.getElementById("exportBtn").addEventListener("click", () => {
+  if (!Object.keys(S.tasks).length && !Object.keys(S.checks).length) { toast("No local changes to copy"); return; }
+  navigator.clipboard.writeText(JSON.stringify(S, null, 2)).then(() => toast("Local changes copied")).catch(() => toast("Copy blocked by this browser"));
+});
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
+  r.dataset.theme = dark ? "light" : "dark";
+});
+
+renderStatic(); renderAll();
+const h = location.hash.slice(1);
+if (h && document.querySelector('.tab[data-v="' + h + '"]')) showTab(h);
+</script>
+</body>
+</html>
